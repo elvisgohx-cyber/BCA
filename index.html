@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tracking Flow: Plan A vs Plan B</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --plan-a: #10b981; 
+            --plan-a-light: #d1fae5;
+            --plan-b: #f59e0b; 
+            --plan-b-light: #fef3c7;
+            --text-dark: #1f2937;
+            --text-light: #6b7280;
+            --white: #ffffff;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            overflow-x: hidden; /* Prevent horizontal scroll on mobile */
+        }
+
+        /* Top Bar */
+        .header {
+            background: var(--white);
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 20px;
+            color: var(--text-dark);
+        }
+
+        .controls button {
+            padding: 8px 16px;
+            margin-left: 10px;
+            border: 1px solid #ddd;
+            background: var(--white);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .controls button:hover {
+            background: #f9f9f9;
+        }
+
+        /* Whiteboard Area */
+        .canvas-area {
+            width: 100vw;
+            height: 100vh;
+            overflow: auto;
+            padding-top: 80px;
+            cursor: grab;
+        }
+
+        .canvas-area:active {
+            cursor: grabbing;
+        }
+
+        /* Responsive Board Container */
+        .board {
+            width: 100%;
+            max-width: 1200px; /* Prevents it from being too wide on large screens */
+            margin: 20px auto 40px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            transform-origin: top center;
+            transition: transform 0.2s;
+            padding-bottom: 100px;
+            box-sizing: border-box;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        /* --- SCORECARD --- */
+        .scorecard {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 25px 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .score-title {
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #f0f2f5;
+            padding-bottom: 10px;
+        }
+
+        .score-table {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .score-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px 20px;
+            text-align: left;
+        }
+
+        .score-label {
+            font-size: 16px;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .score-desc {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .score-boxes {
+            display: flex;
+            gap: 10px;
+        }
+
+        .s-box {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            border: 1px solid;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .s-yes {
+            background: var(--plan-a-light);
+            color: #065f46;
+            border-color: var(--plan-a);
+        }
+
+        .s-no {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: var(--danger);
+        }
+
+        /* Columns Container */
+        .columns-container {
+            display: flex;
+            gap: 40px;
+        }
+
+        /* Columns */
+        .column {
+            flex: 1;
+            background: var(--white);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border-top: 8px solid;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .col-a { border-color: var(--plan-a); }
+        .col-b { border-color: var(--plan-b); }
+
+        .title-box {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .title-box h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .col-a .title-box h2 { color: var(--plan-a); }
+        .col-b .title-box h2 { color: var(--plan-b); }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        /* Flowchart Steps */
+        .flow-step {
+            position: relative;
+            background: var(--white);
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .flow-step:not(:last-child)::after {
+            content: "\f063"; 
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            bottom: -32px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: #cbd5e1;
+        }
+
+        .icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .col-a .icon { color: var(--plan-a); }
+        .col-b .icon { color: var(--plan-b); }
+
+        .step-title {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .step-text {
+            font-size: 14px;
+            color: var(--text-light);
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .code-box {
+            background: #f1f5f9;
+            padding: 8px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #334155;
+            margin-top: 10px;
+            display: inline-block;
+            word-break: break-all;
+        }
+
+        .highlight-green {
+            background: var(--plan-a-light);
+            border-color: var(--plan-a);
+        }
+
+        .highlight-red {
+            background: #fee2e2;
+            border-color: var(--danger);
+        }
+
+        .highlight-orange {
+            background: var(--plan-b-light);
+            border-color: var(--plan-b);
+        }
+
+        .admin-box {
+            background: #f8fafc;
+            border: 1px dashed #94a3b8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: auto;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-align: left;
+        }
+
+        .admin-box i {
+            font-size: 24px;
+            color: #475569;
+        }
+
+        .remark-box {
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 2px solid;
+            text-align: left;
+        }
+
+        .remark-box h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .remark-box ul {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .remark-box li {
+            margin-bottom: 8px;
+        }
+
+        .remark-recommend {
+            background: #ecfdf5;
+            border-color: var(--plan-a);
+            color: #065f46;
+        }
+
+        .remark-recommend h3 {
+            color: var(--plan-a);
+        }
+
+        .remark-warning {
+            background: #fef2f2;
+            border-color: var(--danger);
+            color: #991b1b;
+        }
+
+        .remark-warning h3 {
+            color: var(--danger);
+        }
+
+        /* =========================================
+           MOBILE RESPONSIVE RULES (手机端自适应) 
+           ========================================= */
+        @media (max-width: 900px) {
+            .header {
+                flex-direction: column;
+                padding: 15px;
+                text-align: center;
+                gap: 10px;
+            }
+            .controls {
+                display: none; /* Hide zoom controls on mobile */
+            }
+            .canvas-area {
+                padding-top: 70px;
+                cursor: default; /* Disable grab cursor on mobile */
+                overflow-x: hidden;
+            }
+            .canvas-area:active {
+                cursor: default;
+            }
+            .board {
+                transform: none !important; /* Force reset zoom on mobile */
+                gap: 40px;
+            }
+            .columns-container {
+                flex-direction: column; /* Stack Plan A and Plan B vertically */
+                gap: 40px;
+            }
+            .score-table {
+                grid-template-columns: 1fr; /* Stack Scorecard items to 1 column */
+            }
+            .scorecard {
+                padding: 20px;
+            }
+            .column {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>📊 How We Track Sales: Plan A vs Plan B</h1>
+        <div class="controls">
+            <button onclick="zoomIn()"><i class="fas fa-search-plus"></i> Zoom In</button>
+            <button onclick="zoomOut()"><i class="fas fa-search-minus"></i> Zoom Out</button>
+            <button onclick="reset()"><i class="fas fa-sync-alt"></i> Reset</button>
+        </div>
+    </div>
+
+    <div class="canvas-area" id="canvas">
+        <div class="board" id="board">
+
+            <div class="scorecard">
+                <div class="score-title"><i class="fas fa-trophy" style="color: #f59e0b;"></i> Quick Scorecard</div>
+                <div class="score-table">
+                    
+                    <div class="score-item">
+                        <div class="score-label"><i class="fas fa-history"></i> Track Forever</div>
+                        <div class="score-desc">If they buy next year, the dealer still gets paid. Plan B forgets them after a few days.</div>
+                        <div class="score-boxes">
+                            <span class="s-box s-yes"><i class="fas fa-check"></i> Plan A</span>
+                            <span class="s-box s-no"><i class="fas fa-times"></i> Plan B</span>
+                        </div>
+                    </div>
+
+                    <div class="score-item">
+                        <div class="score-label"><i class="fas fa-shield-alt"></i> Stop Direct Sales</div>
+                        <div class="score-desc">Buyers cannot buy alone. They must have a dealer. Plan B lets them buy without a dealer.</div>
+                        <div class="score-boxes">
+                            <span class="s-box s-yes"><i class="fas fa-check"></i> Plan A</span>
+                            <span class="s-box s-no"><i class="fas fa-times"></i> Plan B</span>
+                        </div>
+                    </div>
+
+                    <div class="score-item">
+                        <div class="score-label"><i class="fas fa-smile"></i> Make Dealers Happy</div>
+                        <div class="score-desc">Dealers trust you because they never lose their money. Plan B makes them angry.</div>
+                        <div class="score-boxes">
+                            <span class="s-box s-yes"><i class="fas fa-check"></i> Plan A</span>
+                            <span class="s-box s-no"><i class="fas fa-times"></i> Plan B</span>
+                        </div>
+                    </div>
+
+                    <div class="score-item">
+                        <div class="score-label"><i class="fas fa-laptop-house"></i> Admin Control</div>
+                        <div class="score-desc">HQ can easily fix mistakes and change dealers in the system. Plan B cannot do this.</div>
+                        <div class="score-boxes">
+                            <span class="s-box s-yes"><i class="fas fa-check"></i> Plan A</span>
+                            <span class="s-box s-no"><i class="fas fa-times"></i> Plan B</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div class="columns-container">
+                <div class="column col-a">
+                    <div class="title-box">
+                        <h2>Plan A: Permanent Binding</h2>
+                        <div class="subtitle">Options 1 (Highly Recommended)</div>
+                    </div>
+
+                    <div class="flow-step">
+                        <div class="icon"><i class="fas fa-link"></i></div>
+                        <div class="step-title">1. Share Link</div>
+                        <p class="step-text">The dealer shares a personal link.</p>
+                        <div class="code-box">domain.com/?ref=dealer888</div>
+                    </div>
+
+                    <div class="flow-step highlight-green">
+                        <div class="icon"><i class="fas fa-user-plus"></i></div>
+                        <div class="step-title">2. Must Register</div>
+                        <p class="step-text">Customer clicks the link. They <b>must</b> create an account. No guest checkout allowed.</p>
+                    </div>
+
+                    <div class="flow-step">
+                        <div class="icon"><i class="fas fa-database"></i></div>
+                        <div class="step-title">3. Save Forever</div>
+                        <p class="step-text">During registration, the system saves <b>dealer888</b> inside the customer's account safely.</p>
+                    </div>
+
+                    <div class="flow-step">
+                        <div class="icon"><i class="fas fa-shopping-cart"></i></div>
+                        <div class="step-title">4. Buy Anytime</div>
+                        <p class="step-text">Customer logs in later. They buy directly from the main website.</p>
+                    </div>
+
+                    <div class="flow-step highlight-green">
+                        <div class="icon"><i class="fas fa-check-circle"></i></div>
+                        <div class="step-title">5. Perfect Tracking ✅</div>
+                        <p class="step-text">The system reads the saved name. Commission goes to the correct dealer every time!</p>
+                    </div>
+
+                    <div class="admin-box">
+                        <i class="fas fa-tools"></i>
+                        <div>
+                            <strong>Admin Control 🔧</strong><br>
+                            <span style="font-size: 13px; color: #64748b;">Admin can manually edit or change the assigned dealer anytime in the backend.</span>
+                        </div>
+                    </div>
+
+                    <div class="remark-box remark-recommend">
+                        <h3><i class="fas fa-thumbs-up"></i> Why We Recommend Plan A</h3>
+                        <ul>
+                            <li><b>0% Lost Sales:</b> The dealer will never lose their commission.</li>
+                            <li><b>Happy Dealers:</b> 1000 dealers will trust your system because it is fair.</li>
+                            <li><b>Full Control:</b> HQ can fix any mistakes in the backend easily.</li>
+                            <li><b>No Direct Sale Leaks:</b> Buyers cannot buy without a dealer.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="column col-b">
+                    <div class="title-box">
+                        <h2>Plan B: Affiliate Link</h2>
+                        <div class="subtitle">Cookie / Session Based (Risky)</div>
+                    </div>
+
+                    <div class="flow-step">
+                        <div class="icon"><i class="fas fa-link"></i></div>
+                        <div class="step-title">1. Share Link</div>
+                        <p class="step-text">The dealer shares an affiliate link.</p>
+                        <div class="code-box">domain.com/?ref=dealer888</div>
+                    </div>
+
+                    <div class="flow-step">
+                        <div class="icon"><i class="fas fa-cookie-bite"></i></div>
+                        <div class="step-title">2. Temporary Cookie</div>
+                        <p class="step-text">Customer clicks the link. System tracks them using a temporary session or cookie.</p>
+                    </div>
+
+                    <div class="flow-step highlight-orange">
+                        <div class="icon"><i class="fas fa-clock"></i></div>
+                        <div class="step-title">3. Buy Right Now</div>
+                        <p class="step-text">If the customer buys <b>before</b> the session ends, the dealer gets the money.</p>
+                    </div>
+
+                    <div class="flow-step highlight-red">
+                        <div class="icon"><i class="fas fa-times-circle"></i></div>
+                        <div class="step-title">4. Session Ends ❌</div>
+                        <p class="step-text">If the customer leaves and comes back later, the tracking is completely gone.</p>
+                    </div>
+
+                    <div class="flow-step highlight-red">
+                        <div class="icon"><i class="fas fa-sad-tear"></i></div>
+                        <div class="step-title">5. Sale Lost</div>
+                        <p class="step-text">Customer must click the link again. If not, the dealer gets nothing.</p>
+                    </div>
+
+                    <div class="remark-box remark-warning" style="margin-top: auto;">
+                        <h3><i class="fas fa-thumbs-down"></i> Why We Do NOT Recommend Plan B</h3>
+                        <ul>
+                            <li><b>Angry Dealers:</b> Dealers will complain when they lose their commission.</li>
+                            <li><b>Too Many Direct Sales:</b> Customers will buy without a dealer linked to them.</li>
+                            <li><b>Cookie Limits:</b> If a customer clears their phone cache, the link is broken.</li>
+                            <li><b>Hard to Manage:</b> HQ will spend too much time dealing with angry dealers.</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scale = 1;
+        const board = document.getElementById('board');
+
+        // Only allow JS zoom on desktop
+        function isMobile() {
+            return window.innerWidth <= 900;
+        }
+
+        function zoomIn() {
+            if(isMobile()) return;
+            scale += 0.1;
+            if(scale > 1.5) scale = 1.5;
+            updateScale();
+        }
+
+        function zoomOut() {
+            if(isMobile()) return;
+            scale -= 0.1;
+            if(scale < 0.5) scale = 0.5;
+            updateScale();
+        }
+
+        function reset() {
+            if(isMobile()) return;
+            scale = 1;
+            updateScale();
+        }
+
+        function updateScale() {
+            if(!isMobile()) {
+                board.style.transform = `scale(${scale})`;
+            }
+        }
+
+        // Handle window resize to reset layout
+        window.addEventListener('resize', () => {
+            if(isMobile()) {
+                board.style.transform = 'none';
+            } else {
+                updateScale();
+            }
+        });
+
+        // Drag to scroll logic (disabled on mobile for native scroll)
+        const canvas = document.getElementById('canvas');
+        let isDown = false;
+        let startX;
+        let startY;
+        let scrollLeft;
+        let scrollTop;
+
+        canvas.addEventListener('mousedown', (e) => {
+            if(isMobile()) return; 
+            isDown = true;
+            startX = e.pageX - canvas.offsetLeft;
+            startY = e.pageY - canvas.offsetTop;
+            scrollLeft = canvas.scrollLeft;
+            scrollTop = canvas.scrollTop;
+        });
+
+        canvas.addEventListener('mouseleave', () => { isDown = false; });
+        canvas.addEventListener('mouseup', () => { isDown = false; });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDown || isMobile()) return;
+            e.preventDefault();
+            const x = e.pageX - canvas.offsetLeft;
+            const y = e.pageY - canvas.offsetTop;
+            const walkX = (x - startX) * 2;
+            const walkY = (y - startY) * 2;
+            canvas.scrollLeft = scrollLeft - walkX;
+            canvas.scrollTop = scrollTop - walkY;
+        });
+    </script>
+</body>
+</html>
